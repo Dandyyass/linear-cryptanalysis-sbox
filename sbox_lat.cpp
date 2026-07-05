@@ -1,8 +1,7 @@
 // ============================================================
 // S-Box Linear Approximation Table (LAT)
 // Formula: LAT[a,b] = #{ x : (a*x) XOR (b*y) = 0 } - 8
-// Computes ALL 256 cells fully (all 16 inputs each)
-// Output: only the final LAT table
+// Computes ALL 256 cells fully
 // ============================================================
 
 #include <iostream>
@@ -24,10 +23,6 @@ int getBit(int n, int i) {
     return (n >> i) & 1;
 }
 
-// ============================================================
-// Apply mask: XOR together all bits selected by mask
-// This computes (alpha * x) or (beta * y) from your formula
-// ============================================================
 int applyMask(int mask, int value) {
     int result = 0;
     for (int i = 0; i < 4; i++) {
@@ -38,16 +33,6 @@ int applyMask(int mask, int value) {
     return result;
 }
 
-// ============================================================
-// Compute one LAT cell [alpha][beta]
-// Goes through ALL 16 inputs x = 0..F
-// For each x:
-//   1. compute alpha*x  (left side)
-//   2. compute beta*y   (right side, y = S(x))
-//   3. XOR both sides
-//   4. if result = 0, count it
-// Returns count - 8
-// ============================================================
 int computeCell(int alpha, int beta) {
     int count = 0;
     for (int x = 0; x < 16; x++) {
