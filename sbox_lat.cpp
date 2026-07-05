@@ -1,97 +1,51 @@
-// ============================================================
-// S-Box Linear Approximation Table (LAT)
-// Formula: LAT[a,b] = #{ x : (a*x) XOR (b*y) = 0 } - 8
-// Computes ALL 256 cells fully
-// ============================================================
-
+// Part IV.1 - Linear Approximation Table of the S-box from Part II
 #include <iostream>
-#include <iomanip>
+#include <cstdlib>
 using namespace std;
 
-// ============================================================
-// S-box definition
-// ============================================================
-int sbox[16] = {
-    0xE, 0x4, 0xD, 0x1, 0x2, 0xF, 0xB, 0x8,
-    0x3, 0xA, 0x6, 0xC, 0x5, 0x9, 0x0, 0x7
-};
+int sbox[16] = {0xE,0x4,0xD,0x1,0x2,0xF,0xB,0x8,0x3,0xA,0x6,0xC,0x5,0x9,0x0,0x7};
 
-// ============================================================
-// Get bit i from number n
-// ============================================================
-int getBit(int n, int i) {
-    return (n >> i) & 1;
-}
-
-int applyMask(int mask, int value) {
-    int result = 0;
-    for (int i = 0; i < 4; i++) {
-        if (getBit(mask, i) == 1) {
-            result ^= getBit(value, i);
-        }
+int parity(int x) {
+    // xor of all bits of x
+    int p = 0;
+    while (x > 0) {
+        p = p ^ (x & 1);
+        x = x >> 1;
     }
-    return result;
-}
-
-int computeCell(int alpha, int beta) {
-    int count = 0;
-    for (int x = 0; x < 16; x++) {
-        int y      = sbox[x];          // y = S(x)
-        int alphax = applyMask(alpha, x); // alpha * x
-        int betay  = applyMask(beta,  y); // beta  * y
-        int xorval = alphax ^ betay;      // XOR both sides
-        if (xorval == 0) count++;         // equation holds
-    }
-    return count - 8;
+    return p;
 }
 
 int main() {
-    // Build full 16x16 LAT — every cell computed over all 16 inputs
-    int LAT[16][16];
-    for (int a = 0; a < 16; a++)
-        for (int b = 0; b < 16; b++)
-            LAT[a][b] = computeCell(a, b);
+    int n = 16; // sbox has 16 entries
+    int best_a = 0, best_b = 0, best_corr = 0;
 
-    // Print header
-    cout << endl;
-    cout << "LAT[a,b] = #{ x : (a*x) XOR (b*y) = 0 } - 8" << endl;
-    cout << "Rows = input mask (alpha) | Columns = output mask (beta)" << endl;
-    cout << endl;
+    cout << "LAT (values = 2*count - 16, divide by 16 for correlation):" << endl;
 
-    // Column headers
-    cout << "   |";
-    for (int b = 0; b < 16; b++)
-        cout << setw(4) << hex << uppercase << b;
-    cout << endl;
-    cout << "   " << string(68, '-') << endl;
+    for (int a = 0; a < n; a++) {
+        for (int b = 0; b < n; b++) {
+            int count = 0;
+            for (int x = 0; x < n; x++) {
+                if (parity(a & x) == parity(b & sbox[x])) {
+                    count = count + 1;
+                }
+            }
+            int corr = 2 * count - n;
+            cout << corr << " ";
 
-    // Table rows
-    for (int a = 0; a < 16; a++) {
-        cout << " " << hex << uppercase << a << " |";
-        for (int b = 0; b < 16; b++)
-            cout << setw(4) << dec << LAT[a][b];
+            if (a != 0 || b != 0) { // skip the trivial a=b=0 approximation
+                if (abs(corr) > abs(best_corr)) {
+                    best_corr = corr;
+                    best_a = a;
+                    best_b = b;
+                }
+            }
+        }
         cout << endl;
     }
 
-    // Find best
-    int maxAbs = 0;
-    for (int a = 1; a < 16; a++)
-        for (int b = 1; b < 16; b++)
-            if (abs(LAT[a][b]) > maxAbs)
-                maxAbs = abs(LAT[a][b]);
-
     cout << endl;
-    cout << "Best |LAT| = " << maxAbs
-         << "  (correlation = " << maxAbs << "/8 = "
-         << fixed << setprecision(3) << (double)maxAbs/8.0 << ")" << endl;
-
-    cout << endl << "Cells achieving max:" << endl;
-    for (int a = 1; a < 16; a++)
-        for (int b = 1; b < 16; b++)
-            if (abs(LAT[a][b]) == maxAbs)
-                cout << "  LAT[" << hex << uppercase << a << ","
-                     << b << "] = " << dec << LAT[a][b]
-                     << "  (count = " << LAT[a][b]+8 << "/16)" << endl;
+    cout << "best a = " << best_a << " best b = " << best_b << endl;
+    cout << "correlation = " << (double)best_corr / n << endl;
 
     return 0;
 }
